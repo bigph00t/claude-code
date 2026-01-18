@@ -9,6 +9,25 @@ set -euo pipefail
 # Read hook input from stdin (advanced stop hook API)
 HOOK_INPUT=$(cat)
 
+# Walk up directories to find project root with .claude/ralph-loop.local.md
+# This fixes the issue where Claude cd's into subdirectories during work
+find_project_root() {
+    local dir="$1"
+    while [[ "$dir" != "/" ]]; do
+        if [[ -f "$dir/.claude/ralph-loop.local.md" ]]; then
+            echo "$dir"
+            return 0
+        fi
+        dir="$(dirname "$dir")"
+    done
+    return 1
+}
+
+PROJECT_ROOT=$(find_project_root "$(pwd)") || true
+if [[ -n "$PROJECT_ROOT" ]]; then
+    cd "$PROJECT_ROOT"
+fi
+
 # Check if ralph-loop is active
 RALPH_STATE_FILE=".claude/ralph-loop.local.md"
 
